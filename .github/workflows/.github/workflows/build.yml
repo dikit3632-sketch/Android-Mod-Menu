@@ -1,0 +1,27 @@
+name: build
+on: [push, workflow_dispatch]
+jobs:
+  so:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { submodules: recursive }
+      - uses: nttld/setup-ndk@v1
+        id: ndk
+        with: { ndk-version: r25b }
+      - name: show jni
+        run: ls -la jni; find jni -maxdepth 2 -name "*.mk"
+      - name: ndk-build
+        run: |
+          cd jni
+          ${{ steps.ndk.outputs.ndk-path }}/ndk-build \
+            NDK_PROJECT_PATH=. APP_BUILD_SCRIPT=Android.mk \
+            APP_ABI=arm64-v8a APP_PLATFORM=android-21 \
+            NDK_OUT=./obj NDK_LIBS_OUT=./libs
+      - name: show out
+        run: find jni/libs -name "*.so" | sort
+      - uses: actions/upload-artifact@v4
+        with:
+          name: solibs
+          path: jni/libs/**/*.so
+          if-no-files-found: error
